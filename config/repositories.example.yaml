@@ -1,0 +1,33 @@
+repositories:
+  - owner: "your-org"
+    name: "your-repo"
+    review_config:
+      enabled: true
+      review_draft_prs: false
+      ignore_paths:
+        - "*.md"
+        - "docs/**"
+        - "*.lock"
+      review_rules:
+        - name: "security"
+          description: "Check for security vulnerabilities"
+          priority: "high"
+        - name: "performance"
+          description: "Identify performance issues"
+          priority: "medium"
+        - name: "best_practices"
+          description: "Ensure code follows best practices"
+          priority: "medium"
+      
+  - owner: "another-org"
+    name: "another-repo"
+    review_config:
+      enabled: true
+      review_draft_prs: true
+      auto_approve_dependabot: true
+
+global_config:
+  max_files_per_review: 50
+  max_diff_size: 10000
+  review_batch_size: 5
+  polling_interval: 300  # seconds, only used if webhooks not configured

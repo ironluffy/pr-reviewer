@@ -1,0 +1,10 @@
+PyGithub==2.5.0
+anthropic==0.39.0
+pyyaml==6.0.2
+asyncio==3.4.3
+aiohttp==3.11.10
+python-dotenv==1.0.1
+loguru==0.7.2
+click==8.1.8
+pydantic==2.10.3
+httpx==0.28.1

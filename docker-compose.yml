@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  pr-reviewer:
+    build: .
+    container_name: pr-reviewer
+    restart: unless-stopped
+    environment:
+      - GITHUB_TOKEN=${GITHUB_TOKEN}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - CONFIG_PATH=/app/config/repositories.yaml
+    volumes:
+      - ./config:/app/config:ro
+      - ./logs:/app/logs
+    networks:
+      - pr-reviewer-network
+
+  # Optional: Add webhook receiver for GitHub webhooks
+  webhook-receiver:
+    image: python:3.11-slim
+    container_name: webhook-receiver
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET}
+    volumes:
+      - ./src/webhook_server.py:/app/webhook_server.py
+    command: python /app/webhook_server.py
+    networks:
+      - pr-reviewer-network
+
+networks:
+  pr-reviewer-network:
+    driver: bridge

@@ -1,0 +1,73 @@
+name: PR Reviewer
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'PR number to review (optional)'
+        required: false
+        type: number
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+
+    - name: Cache pip packages
+      uses: actions/cache@v3
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Create config from repository variables
+      run: |
+        cat > config/repositories.yaml << EOF
+        repositories:
+          - owner: "${{ github.repository_owner }}"
+            name: "${{ github.event.repository.name }}"
+            review_config:
+              enabled: true
+              review_draft_prs: false
+              ignore_paths:
+                - "*.md"
+                - "docs/**"
+                - "*.lock"
+        global_config:
+          max_files_per_review: 50
+          max_diff_size: 10000
+        EOF
+
+    - name: Review PR
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        LOG_LEVEL: INFO
+      run: |
+        if [ -n "${{ github.event.inputs.pr_number }}" ]; then
+          # Review specific PR
+          python -m src.main --once --pr-number ${{ github.event.inputs.pr_number }}
+        else
+          # Review current PR
+          python -m src.main --once --pr-number ${{ github.event.pull_request.number }}
+        fi
